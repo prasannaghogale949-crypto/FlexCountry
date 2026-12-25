@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Country tug-of-war</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Pull your country to the top</h1>
+  <p id="clock"></p>
+  <p id="status" role="status"></p>
+
+  <section aria-label="Top two countries">
+    <div class="names"><span id="nameA"></span><span id="nameB"></span></div>
+    <div class="rope"><div id="pullA"></div><i id="knot"></i></div>
+    <p id="gap"></p>
+  </section>
+
+  <h2>This week’s countries</h2>
+  <p class="hint">Select a country to see its top patriots.</p>
+  <ol id="board"></ol>
+
+  <section id="rosterBox" hidden>
+    <h2 id="rosterTitle"></h2>
+    <ol id="roster"></ol>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
