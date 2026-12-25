@@ -2,6 +2,7 @@
 const SUPABASE_URL = 'https://owygvswhftofckpvugrv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_9-Nf_Akpr-XDaTdIF-wFzg_Jl1rCwz7';
 
+console.log('app.js v2', SUPABASE_URL);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 let names = {};
