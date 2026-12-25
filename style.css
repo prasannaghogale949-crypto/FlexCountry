@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; --bg:#eef3f8; --ink:#10213a; --line:#b9c8da; --a:#1457d9; --b:#d62f4b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1a2b; --ink:#eaf1fb; --line:#31445f; --a:#6c9bff; --b:#ff7086; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 Figtree, system-ui, sans-serif; }
+main { max-width:40rem; margin:0 auto; padding:2rem 1rem; }
+h1, h2, .names { font-family:'Big Shoulders Display', Impact, sans-serif; line-height:1.05; }
+h1 { font-size:clamp(2.4rem, 9vw, 4rem); margin:0 0 .5rem; }
+h2 { font-size:1.8rem; margin:2rem 0 0; }
+.names { display:flex; justify-content:space-between; gap:1rem; font-size:1.6rem; margin-top:2rem; }
+.rope { position:relative; height:14px; background:var(--b); border-radius:7px; margin:.75rem 0; }
+.rope div { height:100%; width:50%; background:var(--a); border-radius:7px 0 0 7px; transition:width .6s; }
+.rope i { position:absolute; top:-6px; left:50%; width:8px; height:26px; margin-left:-4px; background:var(--ink); transition:left .6s; }
+ol { list-style:none; padding:0; }
+li { border-bottom:1px solid var(--line); }
+li button, #roster li { display:flex; width:100%; gap:.75rem; padding:.8rem 0; }
+li button { background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+li button:focus-visible { outline:3px solid var(--a); }
+.pts { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; }
+.hint { margin:.25rem 0; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
