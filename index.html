@@ -30,6 +30,12 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  addEventListener('error', (e) => {
+    document.getElementById('status').textContent =
+      'Error: ' + (e.message || 'could not load ' + e.target.src);
+  }, true);
+</script>
 <script src="app.js"></script>
 </body>
 </html>
