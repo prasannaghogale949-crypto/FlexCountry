@@ -1,6 +1,6 @@
 // Project Settings > API. The anon key is public. NEVER put the service_role key here.
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const SUPABASE_URL = 'owygvswhftofckpvugrv';
+const SUPABASE_ANON_KEY = 'sb_publishable_9-Nf_Akpr-XDaTdIF-wFzg_Jl1rCwz7';
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
