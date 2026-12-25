@@ -4,24 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Country tug-of-war</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<style>
+:root{color-scheme:light dark;--bg:#eef2f8;--card:#fff;--ink:#10213a;--soft:#586a85;--line:#dbe3ee;--a:#1457d9;--b:#d62f4b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1626;--card:#152238;--ink:#edf3fd;--soft:#9db0cc;--line:#263a58;--a:#6c9bff;--b:#ff7086}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:38rem;margin:0 auto;padding:2rem 1rem}
+h1,h2,.side b,.side span:first-child{font-family:'Big Shoulders Display',Impact,sans-serif;line-height:1.05}
+h1{font-size:clamp(2.2rem,8vw,3.4rem);margin:0}
+h2{font-size:1.6rem;margin:2rem 0 .5rem}
+p{margin:.4rem 0;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem;margin-top:1.5rem}
+.match{display:flex;justify-content:space-between;gap:1rem}
+.side{display:flex;flex-direction:column}
+.side:last-child{text-align:right}
+.side span:first-child{font-size:1.5rem}
+.side b{font-size:3rem;color:var(--a);font-variant-numeric:tabular-nums}
+.side:last-child b{color:var(--b)}
+.rope{position:relative;height:14px;border-radius:7px;background:var(--b);margin:.75rem 0}
+.rope div{height:100%;width:50%;border-radius:7px 0 0 7px;background:var(--a);transition:width .6s}
+.rope i{position:absolute;left:50%;top:-7px;width:8px;height:28px;margin-left:-4px;border-radius:4px;background:var(--ink);transition:left .6s}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;gap:.75rem;padding:.75rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:.5rem}
+#board li{cursor:pointer}
+#board li:hover,#board li:focus-visible,#board li[aria-pressed=true]{border-color:var(--a);outline:none}
+li span:last-child{margin-left:auto;font-weight:600}
+#status:not(:empty){color:var(--b);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+button{font:inherit;cursor:pointer;background:none;color:var(--a);border:1px solid var(--a);border-radius:6px;padding:0 .6rem}
+</style>
 </head>
 <body>
 <main>
   <h1>Pull your country to the top</h1>
   <p id="clock"></p>
-  <p id="status" role="status"></p>
+  <p id="status" role="status">Loading the board…</p>
 
-  <section aria-label="Top two countries">
-    <div class="names"><span id="nameA"></span><span id="nameB"></span></div>
-    <div class="rope"><div id="pullA"></div><i id="knot"></i></div>
+  <section class="card">
+    <div class="match">
+      <div class="side"><span id="nameA">–</span><b id="ptsA">0</b></div>
+      <div class="side"><span id="nameB">–</span><b id="ptsB">0</b></div>
+    </div>
+    <div class="rope"><div id="fill"></div><i id="knot"></i></div>
     <p id="gap"></p>
   </section>
 
   <h2>This week’s countries</h2>
-  <p class="hint">Select a country to see its top patriots.</p>
+  <p>Select a country to see its top patriots.</p>
   <ol id="board"></ol>
 
   <section id="rosterBox" hidden>
@@ -29,13 +59,136 @@
     <ol id="roster"></ol>
   </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-  addEventListener('error', (e) => {
-    document.getElementById('status').textContent =
-      'Error: ' + (e.message || 'could not load ' + e.target.src);
-  }, true);
+// Publishable key: safe in the browser. Never put a secret key here.
+const URL_BASE = 'https://owygvswhftofckpvugrv.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_9-Nf_Akpr-XDaTdIF-wFzg_Jl1rCwz7';
+
+const $ = (id) => document.getElementById(id);
+let names = {}, selected = null;
+
+async function get(path) {
+  const res = await fetch(URL_BASE + path, { headers: { apikey: KEY } });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.message || res.status);
+  return body;
+}
+
+// Weeks start Sunday 12:00 UTC, same as the database
+function weekStart() {
+  const d = new Date(Date.now() + 43200000);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7) - 43200000;
+}
+const week = () => new Date(weekStart()).toISOString();
+const flag = (code) => String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
+const label = (code) => `${flag(code)} ${names[code] || code}`;
+
+function item(left, right) {
+  const li = document.createElement('li');
+  for (const text of [left, right]) {
+    const s = document.createElement('span');
+    s.textContent = text;
+    li.append(s);
+  }
+  return li;
+}
+
+async function load() {
+  try {
+    const [countries, board] = await Promise.all([
+      get('countries?select=*'),
+      get(`leaderboard?select=*&week_start=eq.${week()}&order=position`),
+    ]);
+    names = Object.fromEntries(countries.map((c) => [c.code, c.name]));
+    $('status').textContent = '';
+
+    const [a, b] = board;
+    const pa = a ? a.points : 0, pb = b ? b.points : 0;
+    const share = pa + pb ? Math.min(95, pa / (pa + pb) * 100) : 50;
+    $('nameA').textContent = a ? label(a.country_code) : '–';
+    $('nameB').textContent = b ? label(b.country_code) : '–';
+    $('ptsA').textContent = pa;
+    $('ptsB').textContent = pb;
+    $('fill').style.width = $('knot').style.left = share + '%';
+    $('gap').textContent = !a ? 'No points yet this week.'
+      : b ? `${names[b.country_code]} is ${pa - pb} points behind.` : 'No rival yet.';
+
+    $('board').replaceChildren(...board.map((c) => {
+      const li = item(`${c.position}. ${label(c.country_code)}`, `${c.points} points`);
+      li.tabIndex = 0;
+      li.role = 'button';
+      li.ariaPressed = c.country_code === selected;
+      li.onclick = () => { selected = c.country_code; load(); };
+      li.onkeydown = (e) => { if (e.key === 'Enter') li.onclick(); };
+      return li;
+    }));
+    await loadRoster();
+  } catch (err) {
+    $('status').textContent = 'Couldn’t load the board: ' + err.message;
+  }
+}
+
+// Draws the contributor's latest card and downloads it as a PNG
+async function downloadCard(code, handle) {
+  try {
+    const [c] = await get(`cards?select=*&week_start=eq.${week()}&country_code=eq.${code}&handle=eq.${encodeURIComponent(handle)}&order=serial_no.desc&limit=1`);
+    if (!c) throw new Error('no card found');
+    await document.fonts.load('800 100px "Big Shoulders Display"');
+
+    const [tier, color] = c.amount_usd >= 50 ? ['Royal Patron', '#c9a2ff']
+      : c.amount_usd >= 10 ? ['National Knight', '#ffd166'] : ['Citizen', '#8fb4ff'];
+    const cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1350;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#0d1626'; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = color; g.lineWidth = 16; g.strokeRect(48, 48, 984, 1254);
+    g.textAlign = 'center';
+    const write = (text, y, size, fill = '#edf3fd') => {
+      g.fillStyle = fill;
+      g.font = `800 ${size}px "Big Shoulders Display", Impact, sans-serif`;
+      g.fillText(text, 540, y, 900);
+    };
+    write(flag(code), 390, 220);
+    write(names[code], 560, 130);
+    write('#' + String(c.serial_no).padStart(4, '0'), 800, 240, color);
+    write('@' + c.handle, 950, 90);
+    write(tier, 1050, 64, color);
+    write('Week of ' + new Date(c.week_start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), 1180, 48, '#9db0cc');
+    if (c.is_test) write('TEST CARD', 1255, 48, '#ff7086');
+
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = `${code}-${c.serial_no}-${c.handle}.png`;
+    a.click();
+  } catch (err) {
+    $('status').textContent = 'Couldn’t make the card: ' + err.message;
+  }
+}
+
+async function loadRoster() {
+  if (!selected) return;
+  const rows = await get(`contributors?select=*&week_start=eq.${week()}&country_code=eq.${selected}&order=position`);
+  $('rosterBox').hidden = !rows.length;
+  $('rosterTitle').textContent = `${names[selected]} patriots`;
+  const code = selected;
+  $('roster').replaceChildren(...rows.map((p) => {
+    const li = item(p.position === 1 ? `👑 ${p.handle} (Top Patriot)` : p.handle, `$${p.total}`);
+    const btn = document.createElement('button');
+    btn.textContent = 'Download card';
+    btn.onclick = () => downloadCard(code, p.handle);
+    li.append(btn);
+    return li;
+  }));
+}
+
+function tick() {
+  const s = Math.max(0, Math.floor((weekStart() + 604800000 - Date.now()) / 1000));
+  $('clock').textContent = `Board resets in ${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s`;
+}
+
+tick(); load();
+setInterval(tick, 1000);
+setInterval(load, 10000);
 </script>
-<script src="app.js"></script>
 </body>
 </html>
