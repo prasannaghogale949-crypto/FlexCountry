@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Country tug-of-war</title>
+<title>Country tug-of-war v3</title>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#eef2f8;--card:#fff;--ink:#10213a;--soft:#586a85;--line:#dbe3ee;--a:#1457d9;--b:#d62f4b}
@@ -111,7 +111,9 @@ async function load() {
     $('ptsB').textContent = pb;
     $('fill').style.width = $('knot').style.left = share + '%';
     $('gap').textContent = !a ? 'No points yet this week.'
-      : b ? `${names[b.country_code]} is ${pa - pb} points behind.` : 'No rival yet.';
+      : !b ? 'No rival yet.'
+      : pa === pb ? `Tied. ${names[a.country_code]} leads because it got there first.`
+      : `${names[b.country_code]} is ${pa - pb} points behind.`;
 
     $('board').replaceChildren(...board.map((c) => {
       const li = item(`${c.position}. ${label(c.country_code)}`, `${c.points} points`);
